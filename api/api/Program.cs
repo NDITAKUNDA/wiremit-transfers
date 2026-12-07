@@ -9,6 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(_ =>
     NpgsqlDataSource.Create(DatabaseSettings.BuildConnectionString(builder.Configuration)));
 
+builder.Services.AddScoped<TransferRepository>();
+
 // Let Dapper map snake_case columns to PascalCase properties (customer_id -> CustomerId).
 Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
 
