@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          # Throwaway database that only exists for this job.
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: ci-only-password
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore api/api.slnx
+
+      - name: Build
+        run: dotnet build api/api.slnx --no-restore -c Release
+
+      # The integration tests create their own wiremit_test database on the service container.
+      - name: Test
+        run: dotnet test api/api.slnx --no-build -c Release --logger "console;verbosity=normal"
+
+  docker:
+    name: Docker Compose smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create .env
+        run: cp .env.example .env
+
+      # --wait returns once db is healthy and api is running.
+      - name: Start stack
+        run: docker compose up -d --build --wait
+
+      - name: Check /health
+        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+
+      - name: Run reporting queries
+        run: docker compose exec -T db psql -U wiremit -d wiremit -v ON_ERROR_STOP=1 -f /queries.sql
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
