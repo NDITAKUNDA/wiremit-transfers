@@ -206,17 +206,15 @@ VALUES
         now() - interval '10 minutes'
     );
 
-DO $ $ BEGIN IF EXISTS (
-    SELECT
-        1
-    FROM
-        transfers
-    WHERE
-        fee <> GREATEST(round(amount * 0.03, 2), 2.00)
-) THEN RAISE EXCEPTION 'seed.sql: a transfer fee does not follow the 3%% / 2.00 minimum rule';
-
-END IF;
-
-END $ $;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM transfers
+        WHERE fee <> GREATEST(round(amount * 0.03, 2), 2.00)
+    ) THEN
+        RAISE EXCEPTION 'seed.sql: a transfer fee does not follow the 3%% / 2.00 minimum rule';
+    END IF;
+END $$;
 
 COMMIT;
