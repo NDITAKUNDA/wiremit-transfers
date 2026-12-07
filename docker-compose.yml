@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-wiremit}
+      POSTGRES_USER: ${DB_USER:-wiremit}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set. Copy .env.example to .env and set it.}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # These run once, in name order, when the pgdata volume is first created.
+      # To re-run them: docker compose down -v (deletes all data), then up again.
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      # Not run automatically; for: docker compose exec db psql -U wiremit -d wiremit -f /queries.sql
+      - ./db/queries.sql:/queries.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      # $$ so Compose passes a literal $ through and the shell in the container expands it.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-wiremit}
+      DB_USER: ${DB_USER:-wiremit}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set. Copy .env.example to .env and set it.}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
