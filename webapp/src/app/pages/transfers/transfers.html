@@ -1,0 +1,209 @@
+<div class="mx-auto max-w-[960px] px-4 py-8">
+  <!-- Page header: whose transfers, and the main action -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="min-w-0">
+      <h1 class="text-2xl font-semibold tracking-tight">Transfers</h1>
+      <p class="mt-1 text-sm text-ink-soft">Money sent by a customer to their saved recipients.</p>
+    </div>
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 rounded-[6px] bg-ink px-4 py-2.5 text-sm font-medium text-white hover:bg-ink/90 disabled:opacity-50"
+      [disabled]="!customerId()"
+      (click)="openDrawer()"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      Send money
+    </button>
+  </div>
+
+  <section class="mt-6 rounded-[10px] border border-line bg-surface p-5 sm:p-6">
+    <div class="flex flex-wrap items-end gap-4">
+      <label class="block text-sm font-medium">
+        Customer ID
+        <input
+          name="customerId"
+          type="number"
+          min="1"
+          class="mt-1 block w-32 rounded-[6px] border border-line bg-surface px-3 py-2 focus:outline-2 focus:outline-ink"
+          [ngModel]="customerId()"
+          (ngModelChange)="customerId.set($event)"
+          (change)="loadTransfers()"
+        />
+      </label>
+      <label class="block text-sm font-medium">
+        Status
+        <select
+          name="statusFilter"
+          class="mt-1 block rounded-[6px] border border-line bg-surface px-2 py-2 focus:outline-2 focus:outline-ink"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event); loadTransfers()"
+        >
+          <option value="">All</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </label>
+      <h2 class="ml-auto self-center text-sm text-ink-soft">
+        Transfers for customer <span class="font-semibold text-ink">{{ customerId() ?? '–' }}</span>
+      </h2>
+    </div>
+
+    @if (loadingTransfers()) {
+      <p class="mt-6 text-sm text-ink-soft" animate.enter="anim-fade-in">Loading…</p>
+    } @else {
+      <!-- Table from md up -->
+      <div class="mt-4 hidden overflow-x-auto md:block" animate.enter="anim-fade-in">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-line text-ink-soft">
+            <tr>
+              <th class="py-2 pr-3 font-medium">#</th>
+              <th class="py-2 pr-3 font-medium">Recipient</th>
+              <th class="py-2 pr-3 text-right font-medium">Amount</th>
+              <th class="py-2 pr-3 text-right font-medium">Fee</th>
+              <th class="py-2 pr-3 text-right font-medium">Total</th>
+              <th class="py-2 pr-3 font-medium">Status</th>
+              <th class="py-2 pr-3 font-medium">Created</th>
+              <th class="py-2"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (transfer of transfers(); track transfer.id) {
+              <tr class="border-b border-line last:border-0">
+                <td class="py-2.5 pr-3">{{ transfer.id }}</td>
+                <td class="py-2.5 pr-3">{{ transfer.recipientId }}</td>
+                <td class="py-2.5 pr-3 text-right">{{ transfer.amount | currency: 'USD' }}</td>
+                <td class="py-2.5 pr-3 text-right">{{ transfer.fee | currency: 'USD' }}</td>
+                <td class="py-2.5 pr-3 text-right font-semibold">{{ transfer.total | currency: 'USD' }}</td>
+                <td class="py-2.5 pr-3"><app-status-chip [status]="transfer.status" /></td>
+                <td class="py-2.5 pr-3 whitespace-nowrap">{{ transfer.createdAt | date: 'medium' }}</td>
+                <td class="py-2.5 text-right">
+                  @if (transfer.status === 'PENDING') {
+                    <button
+                      type="button"
+                      class="rounded-[6px] border border-ink px-3 py-1 text-xs font-medium hover:bg-ink hover:text-white disabled:opacity-50"
+                      [disabled]="busy()"
+                      (click)="cancelTransfer(transfer)"
+                    >
+                      Cancel
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="py-8 text-center text-ink-soft">
+                  {{ loadFailed() ? "Couldn't load transfers." : 'No transfers.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Two-line list below md -->
+      <ul class="mt-4 divide-y divide-line md:hidden" animate.enter="anim-fade-in">
+        @for (transfer of transfers(); track transfer.id) {
+          <li class="flex items-start justify-between gap-3 py-3">
+            <div class="min-w-0 text-sm">
+              <p class="font-medium">#{{ transfer.id }} to recipient {{ transfer.recipientId }}</p>
+              <p class="text-ink-soft">
+                {{ transfer.amount | currency: 'USD' }} + {{ transfer.fee | currency: 'USD' }} fee =
+                {{ transfer.total | currency: 'USD' }}
+              </p>
+              <p class="text-ink-soft">{{ transfer.createdAt | date: 'medium' }}</p>
+            </div>
+            <div class="flex shrink-0 flex-col items-end gap-2">
+              <app-status-chip [status]="transfer.status" />
+              @if (transfer.status === 'PENDING') {
+                <button
+                  type="button"
+                  class="rounded-[6px] border border-ink px-3 py-1 text-xs font-medium hover:bg-ink hover:text-white disabled:opacity-50"
+                  [disabled]="busy()"
+                  (click)="cancelTransfer(transfer)"
+                >
+                  Cancel
+                </button>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="py-8 text-center text-sm text-ink-soft">
+            {{ loadFailed() ? "Couldn't load transfers." : 'No transfers.' }}
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
+
+<!-- Send money drawer -->
+<app-drawer
+  title="Send money"
+  [subtitle]="'From customer ' + customerId()"
+  [open]="drawerOpen()"
+  (close)="closeDrawer()"
+>
+  <form id="send-money-form" class="space-y-4" (ngSubmit)="createTransfer()">
+    <label class="block text-sm font-medium">
+      Recipient ID
+      <input
+        #recipientInput
+        name="recipientId"
+        type="number"
+        min="1"
+        class="mt-1 block w-full rounded-[6px] border border-line bg-surface px-3 py-2 focus:outline-2 focus:outline-ink"
+        [ngModel]="recipientId()"
+        (ngModelChange)="recipientId.set($event)"
+      />
+    </label>
+
+    <label class="block text-sm font-medium">
+      Amount (USD)
+      <input
+        name="amount"
+        type="number"
+        min="10"
+        max="1000"
+        step="0.01"
+        class="mt-1 block w-full rounded-[6px] border border-line bg-surface px-3 py-2 focus:outline-2 focus:outline-ink"
+        [ngModel]="amount()"
+        (ngModelChange)="amount.set($event)"
+      />
+      <span class="mt-1 block text-xs font-normal text-ink-soft">Amount must be 10 to 1,000.</span>
+    </label>
+
+    <!-- Preview only: the API calculates the real fee. -->
+    <dl class="rounded-[8px] bg-canvas px-4 py-3 text-sm">
+      <div class="flex justify-between py-1">
+        <dt class="text-ink-soft">Fee (about)</dt>
+        <dd>{{ feePreview() ? (feePreview()!.fee | currency: 'USD') : '–' }}</dd>
+      </div>
+      <div class="flex justify-between border-t border-line py-1 font-semibold">
+        <dt>Total (about)</dt>
+        <dd>{{ feePreview() ? (feePreview()!.total | currency: 'USD') : '–' }}</dd>
+      </div>
+    </dl>
+  </form>
+
+  <ng-container drawer-footer>
+    <button
+      type="button"
+      class="rounded-[6px] border border-line px-4 py-2 text-sm font-medium hover:bg-canvas"
+      (click)="closeDrawer()"
+    >
+      Close
+    </button>
+    <button
+      type="submit"
+      form="send-money-form"
+      class="rounded-[6px] bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink/90 disabled:opacity-50"
+      [disabled]="busy()"
+    >
+      {{ busy() ? 'Sending…' : 'Create transfer' }}
+    </button>
+  </ng-container>
+</app-drawer>

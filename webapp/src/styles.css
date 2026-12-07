@@ -1,3 +1,85 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@theme {
+  /* Palette taken from wiremit.com's own CSS variables. No Wiremit logo is used anywhere. */
+  --color-ink: #022731; /* --primary: headings, primary buttons, focus ring */
+  --color-ink-soft: #334155; /* secondary text */
+  --color-canvas: #faf8f5; /* --canvas: page background */
+  --color-surface: #ffffff; /* cards, tables, inputs */
+  --color-line: #e5e7eb; /* hairlines and borders */
+  /* --secondary. Only ~2.2:1 on white, so it's an accent (stripes, dots), never text
+     or a button background with white text. */
+  --color-brand-green: #17cf17;
+  --color-brand-green-tint: #eaf8ea; /* light green background used on wiremit.com */
+
+  /* Status tones, AA-readable as text on white. Always paired with the status word. */
+  --color-ok: #1f7d35; /* PAID, success toasts (wiremit.com's darker green) */
+  --color-pending: #9a5b0b; /* PENDING */
+  --color-error: #b42318; /* FAILED, error toasts */
+  --color-neutral: #475569; /* CANCELLED */
+
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+
+  --radius-control: 6px;
+  --radius-surface: 10px;
+}
+
+:root {
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* ------------------------------------------------------------------ Animations
+   Used with Angular's animate.enter / animate.leave: Angular adds the class, waits for the
+   animation to end, and (for leave) only then removes the element. "forwards" keeps the
+   final frame so a leaving element doesn't flash back before it's removed. */
+@keyframes wm-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes wm-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes wm-slide-in {
+  from { transform: translateX(32px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes wm-slide-out {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(32px); opacity: 0; }
+}
+@keyframes wm-rise-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.anim-fade-in { animation: wm-fade-in 160ms ease-out; }
+.anim-fade-out { animation: wm-fade-out 160ms ease-in forwards; }
+.anim-slide-in { animation: wm-slide-in 220ms ease-out; }
+.anim-slide-out { animation: wm-slide-out 180ms ease-in forwards; }
+.anim-rise-in { animation: wm-rise-in 200ms ease-out; }
+
+/* While a drawer is open, lift the toasts above its footer so they never cover its buttons. */
+.toast-stack {
+  transition: bottom 180ms ease-out;
+}
+.drawer-open .toast-stack {
+  bottom: 5.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

@@ -44,6 +44,19 @@ builder.Services.AddControllers()
         };
     });
 
+// The Angular app (ng serve, http://localhost:4200) calls this API from a different
+// origin, and the browser blocks those calls unless the API says the origin is allowed.
+// CORS_ORIGINS is a comma-separated list; trailing slashes are stripped because an
+// origin like "http://localhost:4200/" would never match the browser's Origin header.
+var corsOrigins = (builder.Configuration["CORS_ORIGINS"] ?? "http://localhost:4200")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(origin => origin.TrimEnd('/'))
+    .ToArray();
+
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()));
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -54,6 +67,10 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+// Before HTTPS redirection, so a browser's CORS preflight (OPTIONS) is answered
+// directly instead of being redirected, which browsers treat as a failed preflight.
+app.UseCors();
 
 app.UseHttpsRedirection();
 

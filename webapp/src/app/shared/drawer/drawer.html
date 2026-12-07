@@ -1,0 +1,46 @@
+@if (open()) {
+  <div
+    class="fixed inset-0 z-[60] bg-ink/40 backdrop-blur-[1px]"
+    animate.enter="anim-fade-in"
+    animate.leave="anim-fade-out"
+    (click)="close.emit()"
+  ></div>
+
+  <div
+    class="fixed inset-y-0 right-0 z-[61] flex w-full flex-col border-l border-line bg-surface shadow-2xl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    [style.maxWidth.px]="widthPx()"
+    animate.enter="anim-slide-in"
+    animate.leave="anim-slide-out"
+  >
+    <div class="flex shrink-0 items-start gap-3 border-b border-line px-6 py-4">
+      <div class="min-w-0 flex-1">
+        <h2 id="drawer-title" class="text-lg leading-tight font-semibold">{{ title() }}</h2>
+        @if (subtitle()) {
+          <p class="mt-0.5 text-[13px] text-ink-soft">{{ subtitle() }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-ink-soft hover:bg-canvas focus-visible:outline-2 focus-visible:outline-ink"
+        aria-label="Close"
+        (click)="close.emit()"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-6 py-5">
+      <ng-content />
+    </div>
+
+    <div class="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-canvas/60 px-6 py-3.5">
+      <ng-content select="[drawer-footer]" />
+    </div>
+  </div>
+}
